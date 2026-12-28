@@ -10,7 +10,7 @@ if(location.protocol=='https:'||location.hostname=='localhost'){if('serviceWorke
 </script>
 </body>''')
 open('index.html','w',encoding='utf8').write(s)
-open('manifest.webmanifest','w',encoding='utf8').write(json.dumps({"name":"ניהול תקציב הבית","short_name":"תקציב הבית","lang":"he","dir":"rtl","start_url":"./","scope":"./","display":"standalone","background_color":"#ffffff","theme_color":"#0b4a57","icons":[{"src":f"icon-{n}.png","sizes":f"{n}x{n}","type":"image/png","purpose":p} for n in(192,512) for p in('any','maskable')]},ensure_ascii=False,indent=1))
+open('manifest.webmanifest','w',encoding='utf8').write(json.dumps({"name":"ניהול תקציב הבית","short_name":"תקציב הבית","lang":"he","dir":"rtl","start_url":"./","scope":"./","display":"standalone","background_color":"#ffffff","theme_color":"#0b4a57","shortcuts":[{"name":"רישום מהיר","url":"./#quick"}],"icons":[{"src":f"icon-{n}.png","sizes":f"{n}x{n}","type":"image/png","purpose":p} for n in(192,512) for p in('any','maskable')]},ensure_ascii=False,indent=1))
 open('sw.js','w',encoding='utf8').write('''const C='budget-v1',F=['./','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('budget-')&&x!=C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));

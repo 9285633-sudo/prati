@@ -23,7 +23,7 @@ r("try{local=JSON.parse(localStorage.getItem('budget-app'))||{}}catch{local={}}r
 r('</nav></header>','</nav><button id="syb" class="t" style="color:#fff;font-size:14px;margin-inline-start:auto" hidden></button></header>')
 r(' <section><div class="sh"><h2>גיבוי וייצוא',''' <section id="ghs" hidden><div class="sh"><h2>סנכרון בין המחשבים שלי</h2></div><div id="gh"></div></section>
  <section><div class="sh"><h2>גיבוי וייצוא''')
-r("defDate();draw();\n(async",open('src/sync.js',encoding='utf8').read()+"defDate();draw();\n(async")
+r("const route=()=>",open('src/sync.js',encoding='utf8').read()+"const route=()=>")
 open('windows/Budget/app/budget.html','w',encoding='utf8').write('<!doctype html><html lang="he"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>\n'+s+'\n</body></html>')
 cmd='''@echo off
 if not exist "%~dp0app\\server.ps1" goto missing
