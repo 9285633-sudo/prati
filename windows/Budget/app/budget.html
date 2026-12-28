@@ -93,6 +93,10 @@ svg{display:block;width:100%;direction:ltr;overflow:visible}svg text{font:13px H
 .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.steps button{min-height:84px;text-align:start;font-size:17px}
 #tip{position:fixed;z-index:10;pointer-events:none;background:#12282f;color:#fff;border-radius:8px;box-shadow:0 0 0 1px #ffffff40;padding:6px 12px;font-size:14px;direction:rtl;white-space:pre-line}
 @media(max-width:1000px){.cd{grid-column:span 6}.cd.w8{grid-column:1/-1}.cd.last{grid-column:1/-1}}@media(max-width:600px){.cd,.cd.w8{grid-column:1/-1;padding:16px}.hg{gap:14px}.steps{grid-template-columns:1fr}.steps button{min-height:52px}}
+.drop{border:2px dashed var(--act);border-radius:14px;padding:24px;display:grid;gap:8px;background:var(--soft);margin-block:12px}.drop b{font-size:18px;color:var(--ink)}.drop input{border:0;background:none;padding:6px 0}.how{padding-inline-start:22px;line-height:1.8}
+#v-imp .cd{display:block}.ig{display:grid;grid-template-columns:minmax(0,1fr) auto 250px;gap:4px 14px;align-items:center;border-bottom:1px solid var(--line);padding:10px 12px 10px 0;border-inline-start:6px solid var(--line);padding-inline-start:12px}.ig[data-g]{border-inline-start-color:var(--c)}.ig>div>b{overflow-wrap:anywhere}.ig.off>*:not(select):not(details){opacity:.6}.ig details{grid-column:1/-1;font-size:14px}.ig summary{cursor:pointer;color:var(--act);padding-block:6px}
+.miss{border:2px solid var(--red)}.chk2{border:2px solid var(--exp)}
+@media(max-width:600px){.ig{grid-template-columns:minmax(0,1fr) auto}.ig select{grid-column:1/-1}}
 </style>
 <div class="top">
 <header><h1>ניהול תקציב הבית</h1><nav id="nav">
@@ -118,11 +122,12 @@ svg{display:block;width:100%;direction:ltr;overflow:visible}svg text{font:13px H
    <div class="row"><button class="p g" id="save">שמירה</button><button type="button" id="cancel" hidden>ביטול</button></div>
   </form>
   <div>
-   <section><div class="sh"><h2>רישומי החודש</h2><div class="row"><input id="q" type="search" placeholder="חיפוש" aria-label="חיפוש ברישומים" style="width:150px"><select id="fc" aria-label="סינון לפי סעיף" style="width:180px"></select></div></div><div id="list"></div></section>
+   <section><div class="sh"><h2>רישומי החודש</h2><button class="w" data-imp="1">ייבוא מהבנק או מהאשראי</button><div class="row"><input id="q" type="search" placeholder="חיפוש" aria-label="חיפוש ברישומים" style="width:150px"><select id="fc" aria-label="סינון לפי סעיף" style="width:180px"></select></div></div><div id="list"></div></section>
    <section><div class="sh"><h2>הקצבה מול ביצוע</h2><label class="chk"><input type="checkbox" id="all"><span>להציג גם סעיפים ריקים</span></label></div><div id="bud"></div></section>
   </div>
  </div>
 </div>
+<div id="v-imp" hidden></div>
 <div id="v-year" hidden><div class="kpi" id="yk"></div>
  <section><div class="sh"><h2>הכנסות והוצאות לפי חודש</h2><div class="key"><span><i class="in"></i>הכנסות</span><span><i class="ex"></i>הוצאות</span><span><i class="ex o"></i>הוצאות מעל ההכנסות</span></div></div><div class="chart" id="chart"></div></section>
  <section><h2>מאזן חודשי</h2><div id="ym"></div></section><section><h2>סעיפים לכל השנה</h2><div id="yb"></div></section></div>
@@ -131,6 +136,7 @@ svg{display:block;width:100%;direction:ltr;overflow:visible}svg text{font:13px H
  <section><div class="sh"><h2>ילדים</h2><button class="w" id="addKid">הוספת ילד</button></div><p style="color:var(--mute)">השמות משמשים לפירוט הוצאות החינוך.</p><div id="kids"></div></section>
  <section><div class="sh"><h2>יתרת פתיחה</h2><button class="w" data-open="1">עדכון</button></div><p style="color:var(--mute)">הסכום שהיה בידך בתחילת השנה. המאזן הנוכחי בדף הבית מתחיל ממנו.</p><p><b id="opv"></b></p></section>
  <section><div class="sh"><h2>גיבוי וייצוא</h2></div><div class="row"><button id="csv">ייצוא רישומי השנה לאקסל</button><button id="bak">שמירת גיבוי לשנה</button><button class="w" id="res">שחזור מגיבוי</button><input type="file" id="resf" accept=".json" hidden></div></section>
+ <section><div class="sh"><h2>ייבוא מהבנק ומהאשראי</h2><button class="w" data-imp="1">ייבוא קובץ</button></div><p style="color:var(--mute)" id="rul"></p><button class="t w" id="rulx">מחיקת השיוכים שנלמדו</button></section>
  <section><div class="sh"><h2>סעיפים</h2><button class="w" id="addCat">הוספת סעיף</button></div><div id="cats"></div></section>
 </div>
 </main></div>
@@ -190,6 +196,7 @@ const catOf=id=>cats().find(c=>c.id==id)||{id,n:'סעיף שנמחק',k:'e',g:'r
 // storage: shared database when hosted, this browser when opened as a plain file
 let db=null,local=null,subs=[],rev=0;
 const store={
+ async get(c){if(local)return{...local[c]};if(!db)throw{code:'unavailable'};const s=await db.collection(c).limit(1000).get();return Object.fromEntries(s.docs.map(d=>[d.id,d.data()]))},
  async set(c,id,v){if(local){(local[c]??={})[id]=v;return keep()}if(!db)throw{code:'unavailable'};await db.collection(c).doc(id).set(v)},
  async del(c,id){if(local){delete local[c]?.[id];return keep()}if(!db)throw{code:'unavailable'};await db.collection(c).doc(id).delete()},
  sub(c,cb){if(local){cb({...local[c]},true);return()=>{}}
@@ -228,9 +235,9 @@ function table(kind,kIn,div,showYear){
  for(const g in G){let gp=0,ga=0,rows='';
   for(const c of cats().filter(c=>c.k==kind&&c.g==g)){
    const yp=c.hide?0:yearly(c),p=yp/div,a=kIn.reduce((s,k)=>s+act(k,c.id),0);if((c.hide&&!a)||(!S.all&&!p&&!a))continue;
-   gp+=p;ga+=a;const left=kind=='e'?p-a:a-p,pc=p?Math.min(100,a/p*100):a?100:0;
+   gp+=p;ga+=a;const left=kind=='e'?p-a:a-p,pc=p?Math.max(0,Math.min(100,a/p*100)):a>0?100:0;
    const ya=showYear&&g=='yr'?YM().reduce((s,k)=>s+act(k,c.id),0):0;
-   const yb=showYear&&g=='yr',ov=kind=='e'&&(yb?ya>yp:a>p),w=yb?(yp?Math.min(100,ya/yp*100):ya?100:0):pc;
+   const yb=showYear&&g=='yr',ov=kind=='e'&&(yb?ya>yp:a>p),w=yb?(yp?Math.max(0,Math.min(100,ya/yp*100)):ya>0?100:0):pc;
    rows+=`<tr data-g="${g}"><td><button class="link" data-pick="${esc(c.id)}">${esc(c.n)}</button>${showYear&&g=='yr'&&yp?`<small>לשנה: נותר ${f(yp-ya)} מתוך ${f(yp)}</small>`:''}<div class="bar"><i class="${ov?'o':''}" style="width:${w}%"></i></div></td><td class="n">${f(p)}</td><td class="n">${f(a)}</td><td class="n">${nf(left)}</td></tr>`}
   P+=gp;A+=ga;if(rows)h+=`<tr class="g" data-g="${g}"><td>${G[g]}</td><td class="n">${f(gp)}</td><td class="n">${f(ga)}</td><td class="n">${nf(kind=='e'?gp-ga:ga-gp)}</td></tr>`+rows}
  return h?h+`<tr class="tot"><td>${kind=='e'?'סה"כ הוצאות':'סה"כ הכנסות'}</td><td class="n">${f(P)}</td><td class="n">${f(A)}</td><td class="n">${nf(kind=='e'?P-A:A-P)}</td></tr>`:''}
@@ -251,7 +258,7 @@ function missing(){if(!S.ready[ym()]||!S.ready[pm()])return[];const have=list(ym
 
 const opening=()=>+S.set.main?.open?.[S.y]||0;
 const pl=n=>(n<0?'\u2066−':'\u2066')+Math.abs(Math.round(n)).toLocaleString('en-US')+'\u2069';
-const bars=(D,mx)=>D.map((x,j)=>{const t=`${M[j]}\nהכנסות: ${pl(x.i)}\nהוצאות: ${pl(x.e)}\nהפרש: ${pl(x.i-x.e)}`;return `<button data-m="${j+1}" data-tip="${esc(t)}" aria-label="${esc(t)}"><span class="b"><i class="in" style="height:${x.i/mx*100}%"></i><i class="ex ${x.e>x.i?'o':''}" style="height:${x.e/mx*100}%"></i></span>${j+1}</button>`}).join('');
+const bars=(D,mx)=>D.map((x,j)=>{const t=`${M[j]}\nהכנסות: ${pl(x.i)}\nהוצאות: ${pl(x.e)}\nהפרש: ${pl(x.i-x.e)}`;return `<button data-m="${j+1}" data-tip="${esc(t)}" aria-label="${esc(t)}"><span class="b"><i class="in" style="height:${x.i/mx*100}%"></i><i class="ex ${x.e>x.i?'o':''}" style="height:${Math.max(0,x.e/mx*100)}%"></i></span>${j+1}</button>`}).join('');
 // cumulative balance, months run right to left like the rest of the page
 function line(V,w){const h=210,t=26,b=26,p=14,top=Math.max(0,...V),lo=Math.min(0,...V),sp=top-lo||1,X=j=>w-p-j*(w-2*p)/11,Y=v=>t+(top-v)/sp*(h-t-b);
  const P=V.map((v,j)=>[X(j),Y(v)]),n=P.length-1,d=P.map((q,j)=>(j?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join(''),y0=Y(0),st=(w-2*p)/11;
@@ -271,11 +278,11 @@ function drawHome(){
  const last=list(k).sort((a,b)=>b.d.localeCompare(a.d)||(b.t||0)-(a.t||0)).slice(0,6),t=new Date(),cur=t.getFullYear()==S.y&&t.getMonth()+1==S.m,days=new Date(S.y,S.m,0).getDate();
  const inner=Math.max(240,(hw>1000-90?(hw-11*18)/12*8+7*18:hw)-(innerWidth<=600?32:40));
  box.innerHTML=`<div class="hg">${start}
- <div class="cd w8"><div class="hero"><div><h2 style="margin:0">המאזן הנוכחי</h2><div class="big ${Math.round(c)<0?'neg':''}">${f(c)} <span style="font-size:.45em">₪</span></div><div class="sm">מתחילת ${S.y} עד סוף ${M[S.m-1]}, כולל יתרת פתיחה ${f(op)}<button class="t w" data-open="1">שינוי</button></div></div><div class="row w"><button class="p" data-new="e">רישום הוצאה</button><button data-new="i">רישום הכנסה</button></div></div>${line(V,inner)}</div>
- <div class="cd"><h2>ניצול ההקצבה ב${M[S.m-1]}</h2><div class="ring">${arc([[Math.min(e,pe),e>pe?'var(--redbar)':'var(--inc)',`הוצאות: ${pl(e)}\nהקצבה: ${pl(pe)}`]],pe,'var(--soft)')}<div><b class="${e>pe&&pe?'neg':''}">${pe?`<bdi dir="ltr">${pct}%</bdi>`:'—'}</b><span class="sm">${pe?'נוצלו':'לא נקבעה הקצבה'}</span></div></div>
+ <div class="cd w8"><div class="hero"><div><h2 style="margin:0">המאזן הנוכחי</h2><div class="big ${Math.round(c)<0?'neg':''}">${f(c)} <span style="font-size:.45em">₪</span></div><div class="sm">מתחילת ${S.y} עד סוף ${M[S.m-1]}, כולל יתרת פתיחה ${f(op)}<button class="t w" data-open="1">שינוי</button></div></div><div class="row w"><button class="p" data-new="e">רישום הוצאה</button><button data-new="i">רישום הכנסה</button><button data-imp="1">ייבוא מהבנק או מהאשראי</button></div></div>${line(V,inner)}</div>
+ <div class="cd"><h2>ניצול ההקצבה ב${M[S.m-1]}</h2><div class="ring">${arc([[Math.max(0,Math.min(e,pe)),e>pe?'var(--redbar)':'var(--inc)',`הוצאות: ${pl(e)}\nהקצבה: ${pl(pe)}`]],pe,'var(--soft)')}<div><b class="${e>pe&&pe?'neg':''}">${pe?`<bdi dir="ltr">${pct}%</bdi>`:'—'}</b><span class="sm">${pe?'נוצלו':'לא נקבעה הקצבה'}</span></div></div>
   <div class="lg"><div><span>הכנסות החודש</span><b>${f(i)}</b></div><div><span>הוצאות החודש</span><b>${f(e)}</b></div><div><span>הפרש</span><b>${nf(i-e)}</b></div>${pe?`<div><span>${e>pe?'חריגה מההקצבה':'נותר מההקצבה'}</span><b class="${e>pe?'neg':''}">${f(Math.abs(pe-e))}</b></div>`:''}</div>${cur&&pe?`<p class="sm" style="margin-top:8px">עברו <bdi dir="ltr">${Math.round(t.getDate()/days*100)}%</bdi> מימי החודש.</p>`:''}</div>
  <div class="cd w8"><div class="sh"><h2 style="margin:0">הכנסות והוצאות לפי חודש</h2><div class="key"><span><i class="in"></i>הכנסות</span><span><i class="ex"></i>הוצאות</span><span><i class="ex o"></i>הוצאות מעל ההכנסות</span></div></div><div class="chart">${bars(D,mx)}</div></div>
- <div class="cd"><h2>לאן הלך הכסף ב${M[S.m-1]}</h2><div class="ring">${arc(G.map(x=>[x.a,`var(--${x.g})`,`${EG[x.g]}\n${pl(x.a)}`]),e,'var(--soft)')}<div><b>${f(e)}</b><span class="sm">סה"כ הוצאות</span></div></div><div class="lg">${G.map(x=>`<div data-g="${x.g}"><span><i></i>${EG[x.g]}</span><b>${f(x.a)}</b></div>`).join('')}</div></div>
+ <div class="cd"><h2>לאן הלך הכסף ב${M[S.m-1]}</h2><div class="ring">${arc(G.map(x=>[Math.max(0,x.a),`var(--${x.g})`,`${EG[x.g]}\n${pl(x.a)}`]),G.reduce((s,x)=>s+Math.max(0,x.a),0),'var(--soft)')}<div><b>${f(e)}</b><span class="sm">סה"כ הוצאות</span></div></div><div class="lg">${G.map(x=>`<div data-g="${x.g}"><span><i></i>${EG[x.g]}</span><b>${f(x.a)}</b></div>`).join('')}</div></div>
  <div class="cd"><h2>ההוצאות הגדולות החודש</h2>${top.map(x=>`<div class="tr" data-g="${x.c.g}"><div class="fl"><button class="link" data-pick="${esc(x.c.id)}">${esc(x.c.n)}</button><b>${f(x.a)}</b></div><div class="bar" style="background:none"><i style="width:${x.a/tm*100}%"></i></div></div>`).join('')||'<p class="sm">אין הוצאות החודש.</p>'}</div>
  <div class="cd"><h2>חריגות מההקצבה</h2>${over.slice(0,7).map(x=>`<div class="fl" style="padding-block:7px;border-bottom:1px solid var(--line)"><span><button class="link" data-pick="${esc(x.c.id)}">${esc(x.c.n)}</button><small>${x.yr?'מתוך הקצבה שנתית':'מתוך הקצבה חודשית'} ${f(x.p)}</small></span><b class="neg">חריגה ${f(x.d)}</b></div>`).join('')||`<p class="sm">${pe?'אין חריגות. כל הסעיפים בתוך ההקצבה.':'לא נקבעו עדיין הקצבות.'}</p>`}</div>
  <div class="cd last"><h2>רישומים אחרונים</h2>${last.map(t=>{const c=catOf(t.c);return `<div class="tx"><span class="sm">${esc(+t.d.slice(8)+'.'+ +t.d.slice(5,7))}</span><span>${esc(c.n)}<small>${esc(t.s||'')}</small></span><b class="${t.k=='i'?'plus':''}"><bdi dir="ltr">${t.k=='i'?'+':''}${f2(t.a)}</bdi></b></div>`}).join('')||'<p class="sm">אין רישומים בחודש זה.</p>'}</div></div>`}
@@ -306,6 +313,7 @@ function drawPlan(){
  for(const x of $('pl').querySelectorAll('[data-gt]'))x.innerHTML=f(L.filter(c=>c.g==x.dataset.gt).reduce((s,c)=>s+yearly(c),0)/12)+' לחודש'}
 
 function drawSet(){
+ const rn=S.set.rules?.list?.length||0;$('rul').textContent=rn?`התוכנה זוכרת ${rn} שיוכים שבחרת.`:'שיוכים שתתקן בזמן הייבוא יישמרו כאן לפעם הבאה.';$('rulx').hidden=!rn;
  $('opv').innerHTML=`${S.y}: ${nf(opening())}`;
  $('kids').innerHTML=kids().map(k=>`<div class="tx" style="grid-template-columns:1fr auto auto"><span>${esc(k.name)}</span><button class="t w" data-kid="${esc(k.id)}">שינוי שם</button><button class="t w" data-kdel="${esc(k.id)}">הסרה</button></div>`).join('')||'<div class="empty">לא נוספו ילדים.</div>';
  $('cats').innerHTML=[['e',EG],['i',IG]].map(([k,G])=>Object.keys(G).map(g=>`<div class="ph" data-g="${g}"><span>${k=='i'?'הכנסות: ':''}${G[g]}</span></div>`+cats().filter(c=>c.k==k&&c.g==g).map(c=>`<div class="tx" style="grid-template-columns:1fr auto auto"><span style="${c.hide?'color:var(--mute);text-decoration:line-through':''}">${esc(c.n)}</span><button class="t w" data-cren="${esc(c.id)}">שינוי שם</button><button class="t w" data-chid="${esc(c.id)}">${c.hide?'הצגה':'הסתרה'}</button></div>`).join('')).join('')).join('')}
@@ -323,12 +331,12 @@ function sug(){const c=catOf($('cat').value),own=(S.plan[c.id]?.items||[]).map(i
  $('subs').innerHTML=[...new Set([...(c.it==M?[]:c.it||[]),...(c.it==M?[]:own),...used])].map(x=>`<option value="${esc(x)}">`).join('');$('kidL').hidden=c.id!='edu'||!kids().length}
 
 function draw(){
- for(const t of['home','month','year','plan','set'])$('v-'+t).hidden=t!=S.tab;
+ for(const t of['home','month','imp','year','plan','set'])$('v-'+t).hidden=t!=S.tab;
  for(const b of $('nav').children)b.dataset.tab==S.tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
- const mo=S.tab=='month'||S.tab=='home';$('when').hidden=false;$('wt').textContent=mo?M[S.m-1]+' '+S.y:S.y;
+ const mo=S.tab=='month'||S.tab=='home';$('when').hidden=S.tab=='imp';$('wt').textContent=mo?M[S.m-1]+' '+S.y:S.y;
  const a=hd(new Date(S.y,mo?S.m-1:0,1,12)),b=hd(mo?new Date(S.y,S.m,0,12):new Date(S.y,11,31,12));
  $('wh').textContent=!a||!b?'':mo?`${a.m}${a.y!=b.y?' '+a.y:''}${a.m!=b.m?' – '+b.m:''} ${b.y}`:`${a.y} – ${b.y}`;
- drawForm();if(S.tab=='home')drawHome();else if(mo)drawMonth();else if(S.tab=='year')drawYear();else if(S.tab=='plan')drawPlan();else drawSet()}
+ drawForm();if(S.tab=='home')drawHome();else if(S.tab=='imp')drawImp();else if(mo)drawMonth();else if(S.tab=='year')drawYear();else if(S.tab=='plan')drawPlan();else drawSet()}
 
 function go(y,m){const ch=y!=S.y;S.y=y;S.m=m;if(!S.edit)defDate();if(ch&&(db||local))listen();draw()}
 function step(d){if(S.tab!='month'&&S.tab!='home')return go(S.y+d,S.m);let m=S.m+d,y=S.y;if(m<1){m=12;y--}if(m>12){m=1;y++}go(y,m)}
@@ -339,14 +347,16 @@ $('q').oinput=$('fc').onchange=draw;$('all').onchange=e=>{S.all=e.target.checked
 const kind=k=>{S.kind=k;draw()};$('kE').onclick=()=>kind('e');$('kI').onclick=()=>kind('i');$('cat').onchange=sug;
 function endEdit(){S.edit=null;$('ft').textContent='רישום חדש';$('cancel').hidden=true;$('amt').value='';$('sub').value='';$('fix').checked=false;$('ferr').hidden=true;defDate();draw()}
 $('cancel').onclick=endEdit;
-$('f').onsubmit=async e=>{e.preventDefault();const a=num($('amt').value),c=$('cat').value,d=$('date').value,er=!(a>0)?'יש להזין סכום גדול מאפס':!c?'יש לבחור סעיף':!/^\d{4}-\d\d-\d\d$/.test(d)?'יש לבחור תאריך':'';
+$('f').onsubmit=async e=>{e.preventDefault();const av=$('amt').value.trim(),a=num(av.replace(/^[-−]|[-−]$/,''))*(/^[-−]|[-−]$/.test(av)?-1:1),c=$('cat').value,d=$('date').value,er=!a||(a<0&&S.kind=='i')?'יש להזין סכום':!c?'יש לבחור סעיף':!/^\d{4}-\d\d-\d\d$/.test(d)?'יש לבחור תאריך':'';
  $('ferr').hidden=!er;$('ferr').textContent=er;if(er)return;
- const o=S.edit,id=o?.id||uid(),v={k:S.kind,c,a,d,t:o?.t||Date.now(),s:$('sub').value.trim().slice(0,200)};if($('fix').checked)v.fix=true;if(c=='edu'&&$('kid').value)v.kid=$('kid').value;
+ const o=S.edit,id=o?.id||uid(),v={k:S.kind,c,a,d,t:o?.t||Date.now(),s:$('sub').value.trim().slice(0,200)};if($('fix').checked)v.fix=true;if(c=='edu'&&$('kid').value)v.kid=$('kid').value;if(o?.b){v.b=o.b;if(o.im)v.im=o.im}
  const to=d.slice(0,7);$('save').disabled=true;const ok=await put(`tx/${to}/items`,id,v);if(ok&&o&&o.d.slice(0,7)!=to)await put(`tx/${o.d.slice(0,7)}/items`,id,null);$('save').disabled=false;if(!ok)return;
- toast(to!=ym()?`נשמר בחודש ${M[+to.slice(5)-1]} ${to.slice(0,4)}`:'נשמר');if(o)endEdit();else{if($('fc').value&&$('fc').value!=c)$('fc').value='';$('q').value='';$('amt').value='';$('sub').value='';$('fix').checked=false;draw();$('amt').focus()}};
+ toast(to!=ym()?`נשמר בחודש ${M[+to.slice(5)-1]} ${to.slice(0,4)}`:'נשמר');if(o){if(o.b&&o.c!=c&&o.b[0]==S.kind)learn([[o.b,c]]);endEdit()}else{if($('fc').value&&$('fc').value!=c)$('fc').value='';$('q').value='';$('amt').value='';$('sub').value='';$('fix').checked=false;draw();$('amt').focus()}};
 
 async function many(jobs,msg){let n=0;for(const j of jobs){if(!await put(...j))return;n++;if(jobs.length>8)toast(`${n} מתוך ${jobs.length}`)}toast(msg)}
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
+ if(D.imp){S.tab='imp';if(R?.done)R=null;draw();scrollTo(0,0)}
+ if(b.id=='rulx'){const o=S.set.rules;if(o&&await put('settings','rules',null))toast('השיוכים נמחקו','ביטול',()=>put('settings','rules',o))}
  if(D.open)askOpen();
  if(D.new){S.tab='month';if(S.edit)endEdit();S.kind=D.new;draw();$('f').scrollIntoView({block:'nearest'});$('amt').focus()}
  if(D.tab&&!b.closest('#nav')){S.tab=D.tab;draw();scrollTo(0,0)}
@@ -355,7 +365,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  if(D.edit&&!document.body.classList.contains('ro')){const t=list(ym()).find(t=>t.id==D.edit);if(!t)return;S.edit=t;S.kind=t.k;draw();$('cat').value=t.c;sug();$('kid').value=t.kid||'';$('amt').value=t.a;$('sub').value=t.s||'';$('date').value=t.d;$('fix').checked=!!t.fix;$('ft').textContent='עריכת רישום';$('cancel').hidden=false;$('f').scrollIntoView({block:'nearest'});$('amt').focus()}
  if(D.del){const t=list(ym()).find(t=>t.id==D.del);if(!t)return;const{id,...v}=t,p=`tx/${ym()}/items`;if(await put(p,id,null)){if(S.edit?.id==id)endEdit();toast('הרישום נמחק','ביטול המחיקה',()=>put(p,id,v))}}
  if(b.id=='nofix'){skip.add(ym());try{localStorage.setItem('budget-skip',JSON.stringify([...skip]))}catch{}draw()}
- if(b.id=='addfix'){b.disabled=true;const last=new Date(S.y,S.m,0).getDate(),k=ym();await many(missing().map(({id,...t})=>[`tx/${k}/items`,uid(),{...t,d:k+'-'+pad(Math.min(+t.d.slice(8),last)),t:Date.now()}]),'הרישומים הקבועים נוספו')}
+ if(b.id=='addfix'){b.disabled=true;const last=new Date(S.y,S.m,0).getDate(),k=ym();await many(missing().map(({id,b,im,...t})=>[`tx/${k}/items`,uid(),{...t,d:k+'-'+pad(Math.min(+t.d.slice(8),last)),t:Date.now()}]),'הרישומים הקבועים נוספו')}
  if(b.id=='copyp'){b.disabled=true;const y=S.y;await many(Object.entries(S.prevPlan).map(([id,v])=>[`plan/${y}/lines`,id,v]),'התכנון הועתק')}
  if(D.det)detail(catOf(D.det));
  if(D.kid)ask('שינוי שם',kids().find(k=>k.id==D.kid)?.name,n=>saveKids(kids().map(k=>k.id==D.kid?{...k,name:n}:k)));
@@ -394,6 +404,191 @@ function detail(c){if(!S.ready.plan)return toast('הנתונים עדיין נט
   const v=items.length?{amt:p.amt||0,per:$('dp').value,items}:{amt:its.length?0:p.amt||0,per:its.length?c.per:p.per||c.per,items:[]};savePlan(c.id,v)};
  dlg.showModal()}
 
+// ---- bank and credit card import: files are read on this device only ----
+const IM=(()=>{
+const dv=b=>new DataView(b.buffer,b.byteOffset,b.byteLength);
+async function unzip(u){const v=dv(u);let e=u.length-22;while(e>=0&&v.getUint32(e,true)!=0x06054b50)e--;if(e<0)throw 0;
+ let p=v.getUint32(e+16,true);const o={},td=new TextDecoder();for(let n=v.getUint16(e+10,true);n--;){const m=v.getUint16(p+10,true),cs=v.getUint32(p+20,true),nl=v.getUint16(p+28,true),h=v.getUint32(p+42,true),nm=td.decode(u.subarray(p+46,p+46+nl)).replace(/^\//,''),s=h+30+v.getUint16(h+26,true)+v.getUint16(h+28,true);
+  o[nm]=async()=>{const d=u.subarray(s,s+cs);return td.decode(m?await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer():d)};p+=46+nl+v.getUint16(p+30,true)+v.getUint16(p+32,true)}return o}
+const tags=(n,t)=>[...n.getElementsByTagNameNS('*',t)],xml=t=>new DOMParser().parseFromString(t,'text/xml');
+const colN=r=>[...r.replace(/\d/g,'')].reduce((s,c)=>s*26+c.charCodeAt(0)-64,0)-1;
+async function xlsx(u){const z=await unzip(u),ss=z['xl/sharedStrings.xml']?tags(xml(await z['xl/sharedStrings.xml']()),'si').map(s=>tags(s,'t').filter(t=>t.parentNode.localName!='rPh').map(t=>t.textContent).join('')):[];
+ const out=[];for(const n of Object.keys(z).filter(n=>/^xl\/worksheets\/[^/]+\.xml$/.test(n)).sort((a,b)=>a.localeCompare(b,'en',{numeric:true})))out.push(tags(xml(await z[n]()),'row').map(r=>{const o=[];let i=0;for(const c of tags(r,'c')){const ref=c.getAttribute('r');if(ref)i=colN(ref);const t=c.getAttribute('t'),x=tags(c,'v')[0]?.textContent;o[i++]=t=='s'?ss[+x]:t=='inlineStr'?tags(c,'t').map(q=>q.textContent).join(''):t=='str'||t=='e'||t=='d'?x:x==null||x===''?'':+x}return o}));return out}
+// classic binary .xls
+function xls(u){const v=dv(u),S=1<<v.getUint16(30,true),MS=1<<v.getUint16(32,true),sec=i=>(i+1)*S,END=0xfffffffa;
+ const fs=[];for(let i=0;i<109;i++){const x=v.getUint32(76+i*4,true);if(x<END)fs.push(x)}
+ for(let d=v.getUint32(68,true),g=0;d<END&&g++<9999;){for(let i=0;i<S/4-1;i++){const x=v.getUint32(sec(d)+i*4,true);if(x<END)fs.push(x)}d=v.getUint32(sec(d)+S-4,true)}
+ const fat=[];for(const f of fs)for(let i=0;i<S/4;i++)fat.push(sec(f)+i*4+4<=u.length?v.getUint32(sec(f)+i*4,true):0xffffffff);
+ const join=(a,n)=>{const o=new Uint8Array(n);let p=0;for(const x of a){if(p>=n)break;o.set(x.subarray(0,n-p),p);p+=x.length}return o};
+ const chain=(s,n)=>{const a=[];for(let g=0;s<END&&g++<1e6;s=fat[s])a.push(u.subarray(sec(s),sec(s)+S));return join(a,n??a.length*S)};
+ const dir=chain(v.getUint32(48,true)),D=dv(dir),E=[];for(let p=0;p+128<=dir.length;p+=128){const l=D.getUint16(p+64,true);E.push({n:new TextDecoder('utf-16le').decode(dir.subarray(p,p+Math.max(0,l-2))),t:dir[p+66],s:D.getUint32(p+116,true),z:D.getUint32(p+120,true)})}
+ const w=E.find(e=>/^(workbook|book)$/i.test(e.n));if(!w)throw 0;let b;
+ if(w.z<v.getUint32(56,true)){const root=E.find(e=>e.t==5),ms=chain(root.s,root.z),mf=dv(chain(v.getUint32(60,true))),a=[];for(let s=w.s,g=0;s<END&&g++<1e5;s=mf.getUint32(s*4,true))a.push(ms.subarray(s*MS,s*MS+MS));b=join(a,w.z)}else b=chain(w.s,w.z);
+ const R=[],B=dv(b);for(let p=0;p+4<=b.length;){const t=B.getUint16(p,true),l=B.getUint16(p+2,true);R.push([t,b.subarray(p+4,p+4+l)]);p+=4+l}
+ if(R[0]?.[0]!=0x809||dv(R[0][1]).getUint16(0,true)!=0x600)throw 0;
+ const str=(seg,n,wide)=>{let s='';while(n>0){if(seg.p>=seg.a[seg.i].length){if(++seg.i>=seg.a.length)return s;seg.p=1;wide=seg.a[seg.i][0]&1}const c=seg.a[seg.i],k=Math.min(n,Math.floor((c.length-seg.p)/(wide?2:1)));if(!k){seg.p=c.length;continue}for(let j=0;j<k;j++,seg.p+=wide?2:1)s+=String.fromCharCode(wide?c[seg.p]|c[seg.p+1]<<8:c[seg.p]);n-=k}return s};
+ const by=seg=>{while(seg.i<seg.a.length&&seg.p>=seg.a[seg.i].length){seg.i++;seg.p=0}return seg.a[seg.i]?.[seg.p++]??0},u16=s=>by(s)|by(s)<<8,u32=s=>(u16(s)|u16(s)<<16)>>>0;
+ const sst=[],out=[];let sh=null,last;
+ const rk=x=>{let n;if(x&2)n=x>>2;else{const q=new DataView(new ArrayBuffer(8));q.setUint32(4,x&0xfffffffc,true);n=q.getFloat64(0,true)}return x&1?n/100:n};
+ for(let i=0;i<R.length;i++){const[t,d]=R[i],q=dv(d),put=(r,c,x)=>{if(sh)(sh[r]??=[])[c]=x};
+  if(t==0x2f)throw{pw:1};
+  if(t==0x809){sh=q.getUint16(2,true)==0x10?[]:null;if(sh)out.push(sh)}
+  else if(t==0xfc){const a=[d];while(R[i+1]?.[0]==0x3c)a.push(R[++i][1]);const g={a,i:0,p:4};for(let n=u32(g);n--&&g.i<a.length;){const l=u16(g),f=by(g),r=f&8?u16(g):0,x=f&4?u32(g):0;sst.push(str(g,l,f&1));for(let k=r*4+x;k-->0;)by(g)}}
+  else if(t==0xfd)put(q.getUint16(0,true),q.getUint16(2,true),sst[q.getUint32(6,true)]);
+  else if(t==0x203)put(q.getUint16(0,true),q.getUint16(2,true),q.getFloat64(6,true));
+  else if(t==0x27e)put(q.getUint16(0,true),q.getUint16(2,true),rk(q.getInt32(6,true)));
+  else if(t==0xbd){const c=q.getUint16(2,true);for(let k=0;4+k*6+6<=d.length-2;k++)put(q.getUint16(0,true),c+k,rk(q.getInt32(6+k*6,true)))}
+  else if(t==0x204)put(q.getUint16(0,true),q.getUint16(2,true),str({a:[d],i:0,p:9},q.getUint16(6,true),d[8]&1));
+  else if(t==6){last=[q.getUint16(0,true),q.getUint16(2,true)];if(q.getUint16(12,true)!=0xffff)put(...last,q.getFloat64(6,true))}
+  else if(t==0x207&&last)put(...last,str({a:[d],i:0,p:3},q.getUint16(0,true),d[2]&1))}
+ return out.map(s=>Array.from(s,r=>r||[]))}
+function text(u){if(u[0]==0xff&&u[1]==0xfe)return new TextDecoder('utf-16le').decode(u);if(u[0]==0xfe&&u[1]==0xff)return new TextDecoder('utf-16be').decode(u);try{return new TextDecoder('utf-8',{fatal:true}).decode(u)}catch{return new TextDecoder('windows-1255').decode(u)}}
+function csv(t){const h=t.split(/\r?\n/).slice(0,40).join('\n'),D=[',','\t',';'].map(d=>[h.split(d).length,d]).sort((a,b)=>b[0]-a[0])[0][1],o=[[]];let c='',q=false;for(let i=0;i<t.length;i++){const x=t[i];if(q){if(x=='"'){if(t[i+1]=='"'){c+='"';i++}else q=false}else c+=x}else if(x=='"'&&!c.trim()){q=true;c=''}else if(x==D||x=='\n'){o.at(-1).push(c);c='';if(x=='\n')o.push([])}else if(x!='\r')c+=x}o.at(-1).push(c);return[o]}
+async function read(file){if(file.size>2e7)throw{big:1};const u=new Uint8Array(await file.arrayBuffer());if(u[0]==0x50&&u[1]==0x4b)return xlsx(u);if(u[0]==0xd0&&u[1]==0xcf)return xls(u);if(u[0]==0x25&&u[1]==0x50)throw{pdf:1};
+ const t=text(u).replace(/^\ufeff/,'');
+ if(/<(html|table)[\s>]/i.test(t))return[...new DOMParser().parseFromString(t,'text/html').querySelectorAll('table')].map(b=>[...b.rows].map(r=>[...r.cells].flatMap(c=>[c.querySelector('table')?'':c.textContent.trim(),...Array(Math.min(50,c.colSpan-1)).fill('')])));
+ if(/^\s*<\?xml|<Workbook/i.test(t))return tags(xml(t),'Worksheet').map(w=>tags(w,'Row').map(r=>{const o=[];let i=0;for(const c of tags(r,'Cell')){const x=c.getAttribute('ss:Index');if(x)i=x-1;o[i++]=tags(c,'Data')[0]?.textContent??''}return o}));
+ return csv(t)}
+
+const clean=s=>String(s??'').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'').replace(/[\s\u00a0]+/g,' ').trim();
+const amount=v=>{if(typeof v=='number')return v;let s=clean(v).replace(/[₪$€£,\s]|ש"?ח|ils|nis/gi,'').replace(/[−–]/g,'-');if(!s)return null;const n=/^\(.*\)$|^-|-$/.test(s);s=s.replace(/[()\-+]/g,'');return /^\d*\.?\d+$|^\d+\.$/.test(s)?(n?-1:1)*+s:null};
+const date=v=>{if(typeof v=='number'||/^\d{5}(\.\d+)?$/.test(v)){const n=+v;return n>36000&&n<65000?new Date(Math.floor(n)*864e5-22091616e5).toISOString().slice(0,10):null}
+ const s=clean(v);let m=s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/),y,o,d;if(m)[,y,o,d]=m;else if(m=s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4}|\d{2})(?!\d)/))[,d,o,y]=m;else return null;y=+y<100?2000+ +y:+y;const x=new Date(Date.UTC(y,o-1,+d));return x.getUTCMonth()==o-1&&x.getUTCDate()==+d&&y>1999&&y<2100?x.toISOString().slice(0,10):null};
+const pick=(H,L)=>{for(const r of L){const i=H.findIndex(h=>h&&r.test(h));if(i>=0)return i}return -1};
+function head(row){const H=Array.from(row,c=>typeof c=='string'?clean(c).replace(/["'״׳]/g,'').toLowerCase():'');if(H.filter(Boolean).length<3||H.some(h=>h.length>60))return null;
+ const h={};h.d=pick(H,[/תאריך ה?(עסקה|עסקת|רכישה|ביצוע|פעולה|תנועה)/,/^תאריך$/,/^תאריך(?!.*(ערך|חיוב))/,/^(transaction )?date/,/תאריך/]);
+ h.cd=pick(H,[/(תאריך|מועד) ה?חיוב/]);h.s=pick(H,[/זכות.*חובה|חובה.*זכות/]);
+ h.a=h.s>=0?h.s:pick(H,[/^סכום ה?חיוב/,/סכום.*(לחיוב|בשח|₪)/,/^ה?סכום$/,/^סכום/,/^amount/]);
+ h.o=h.s>=0?-1:pick(H,[/^(₪ ?)?ב?חובה/,/סכום.*חובה/,/^debit/]);h.i=h.s>=0?-1:pick(H,[/^(₪ ?)?ב?זכות/,/סכום.*זכות/,/^credit/]);
+ h.t=pick(H,[/בית ה?עסק/,/^ה?תי?אור ה?(פעולה|תנועה)?$/,/^ה?תי?אור/,/^ה?פעולה$/,/סוג ה?(תנועה|פעולה|עסקה)/,/^פרטים/,/descr/]);
+ if(h.d<0||h.t<0||(h.a<0&&(h.o<0||h.i<0)))return null;
+ h.x=H.map((n,i)=>i!=h.t&&/פרטים|מורחב|הערות|^עבור|לטובת|מוטב/.test(n)?i:-1).filter(i=>i>=0);h.cat=pick(H,[/קטגוריה/,/^ענף/]);h.cur=pick(H,[/מטבע ה?חיוב/]);
+ h.card=H.some(n=>/בית ה?עסק|כרטיס/.test(n))||/^סכום ה?חיוב/.test(H[h.a]||'');if(!h.card&&h.o>=0&&h.i>=0)h.a=-1;return h}
+const addM=(d,n)=>{const[y,m,x]=d.split('-').map(Number),l=new Date(Date.UTC(y,m-1+n+1,0));return new Date(Date.UTC(l.getUTCFullYear(),l.getUTCMonth(),Math.min(x,l.getUTCDate()))).toISOString().slice(0,10)};
+function rows(sheets){const out=[];let skip=0,found=false;for(const sh of sheets){let h=null;for(const r of sh){const n=head(r);if(n){h=n;found=true;continue}if(!h)continue;let d=date(r[h.d]);const desc=clean(r[h.t]);if(!d||!desc)continue;
+  const cur=h.cur>=0?clean(r[h.cur]):'';let a,k='e';if(h.a>=0){a=amount(r[h.a]);if(a&&!h.card){k=a<0?'e':'i';a=Math.abs(a)}}else{const o=amount(r[h.o]),i=amount(r[h.i]);if(o){a=Math.abs(o);k='e'}else if(i){a=Math.abs(i);k='i'}}
+  if(!a||(cur&&!/₪|שח|ש"ח|ils|nis|שקל/i.test(cur))){skip++;continue}
+  const ex=h.x.map(i=>clean(r[i])).filter(Boolean).join(' '),m=(ex+' '+Array.from(r,c=>typeof c=='string'?clean(c):'').join(' ')).match(/(\d{1,2}) ?(?:מתוך|מ-?|\/) ?(\d{1,2})(?![\d/.])/);
+  let inst='';if(h.card&&/תשלו|מתוך/.test(ex+r.join(' '))&&m&&+m[1]<=+m[2]&&+m[2]>1){inst=`תשלום ${+m[1]} מתוך ${+m[2]}`;const cd=h.cd>=0?date(r[h.cd]):null;d=cd||addM(d,m[1]-1)}
+  out.push({d,a:Math.round(a*100)/100,k,desc:desc.slice(0,120),ex:ex.slice(0,120),inst,card:h.card,cat:h.cat>=0?clean(r[h.cat]):''})}}return{out,skip,found}}
+
+// ---- category matching. A trailing dot means a whole word; the first line that matches wins ----
+const norm=s=>clean(s).toLowerCase().replace(/["'`״׳]/g,'').replace(/[^\u05d0-\u05eaa-z0-9&]+/g,' ').replace(/ (בעמ|ltd|עמ)(?= |$)/g,' ').replace(/ +/g,' ').trim();
+const key=s=>{const n=norm(s),k=n.split(' ').filter(w=>!/^\d{3,}$/.test(w)).slice(0,5).join(' ');return k||n};
+const L=t=>t.split('\n').filter(Boolean).map(l=>{const[c,w]=l.split(':');return[c,w.split('|').map(x=>{const e=/\.$/.test(x);return[norm(x),e]})]});
+const CARD=L('-:ישראכרט|כאל.|כ.א.ל.|כרטיסי אשראי לישראל|מקס איט|מקס פיננ|לאומי קארד|לאומי ויזה|ויזה|visa|מסטרקרד|mastercard|דיינרס|אמריקן אקספרס|כרטיס אשראי|כרטיסי אשראי|חיוב כרטיס|max it');
+const EXP=L(`sav:קרן השתלמות|קופת גמל|קופג|פיקדון|פקדון|פקמ.|חיסכון|חסכון|ניירות ערך|הפקדה לתכנית
+bank:עמלה|עמלת|עמלות|עמ.|דמי כרטיס|דמי ניהול|דמי טיפול|ריבית|הקצאת אשראי|פעולה בערוץ|מסלול בסיסי|מסלול מורחב
+bmash:ביטוח משכנת|ביטוח נכס
+mash:משכנת
+hotz:הוצאה לפועל|הוצלפ|מערכת הגביה
+cary:ביטוח רכב|ביטוח חובה|ביטוח מקיף|מכון רישוי|משרד הרישוי|רישוי רכב|אגרת רישוי|משרד התחבורה|טסט.|מוסך|צמיג|פנצר|חלפים
+btl:ביטוח לאומי|המוסד לביטוח|בטוח לאומי|בטל.
+cell:רמי לוי תקשורת|סלקום|פרטנר|פלאפון|גולן טלקום|הוט מובייל|מובייל|סלולר|טלקום 019|019 
+tel:בזק|נטוויז|הוט.|אינטרנט|רימון.|נטפרי|נט נקי|נטנקי|אתרוג תקשורת|תקשורת|012|013
+shop:מחסני חשמל|מוצרי חשמל|שקם אלקטריק|טרקלין חשמל|חשמל נטו
+elec:חברת חשמל|חברת החשמל|חחי.|חשמל.
+gas:אמישראגז|פזגז|סופרגז|דורגז|דור גז|גז.
+water:הגיחון|גיחון|מי אביבים|מי שבע|מי ברק|מי רמת|מי נתניה|מי כרמל|מי מודיעין|מי לוד|מי אשקלון|מי רקת|מי עדן מים|מי ציונה|מי הוד|מי רעננה|פלגי מוצא|מיתב|יובלים|תאגיד מים|תאגיד המים|מים וביוב|עין אשדוד|מי בית שמש|מי שמש
+vaad:ועד בית|ועד הבית|דמי ועד|ועד בניין
+rent:שכר דירה|שכירות|שכד.
+arn:ארנונה|עיריית|עירית|מועצה מקומית|מועצה אזורית|מיסי ישוב
+teeth:שיניים|שניים.|דנטל|דנט.|אורתודונט
+glas:אופטיק|משקפ|עדשות
+hlth:סופר פארם|סופרפארם|super pharm|superpharm|גוד פארם|good pharm|פארם|בית מרקחת|מרקחת|רופא|מרפא|דר.|רנטגן|בית חולים|שערי צדק|הדסה|ביקור חולים|טרם.|אסותא|מעבד
+kup:מאוחדת|מכבי.|מכבי שירותי|כללית.|כללית שירותי|לאומית שירותי|קופת חולים|קופח.|ביטוח משלים
+ins:ביטוח|בטוח.|הפניקס|הראל.|מגדל חברה|מנורה מבטחים|איילון|הכשרה.|aig|ליברה|wesure
+chag:יודאיקה|תשמישי קדושה|סתם.|סופר סתם|מצות.|מצה.|מצות |ארבעת המינים|ארבע מינים|אתרוגים|לולבים|סוכות.|סוכה|סכך|בית כנסת|בית הכנסת|ביהכנס|תפילין|מזוזות|טלית|נרות
+manu:מקווה|מקוה|המודיע|יתד נאמן|עיתון|מנוי.|חדר כושר|בריכה|בריכת|מפעל הפיס|ספריה|ספרייה
+food:יש חסד|יש בשכונה|נתיב החסד|מעיין 2000|שופרסל|רמי לוי|אושר עד|ברכל|בר כל|זול ובגדול|שפע ברכת|מחסני השוק|יוחננוף|ויקטורי|חצי חינם|קרפור|יינות ביתן|מגה.|מגה בעיר|קואופ|סיטי מרקט|מינימרקט|מיני מרקט|מרקט|market|סופר.|סופרמרקט|סופר |מכולת|צרכני|מאפה|מאפי|מאפיית|לחם|אנגל.|קצבי|אטליז|בשר|דגי|עוף|עופות|פירות|ירקות|ירקן|פיצוח|קונדיט|מעדני|מזון|מסעד|פיצה|פיצריה|פלאפל|שווארמה|קפה|cafe|גלידה|גלידרי|שוק מחנה|נחת קפה
+car:פז.|פז אפליקציית|פזומט|סונול|דלק.|דלק |דור אלון|תחנת דלק|yellow|ילו.|חניון|חניוני|חניה|חנייה|פנגו|pango|סלופארק|cellopark|אחוזות החוף|כביש 6|דרך ארץ|מנהרות הכרמל|נתיב מהיר|הנתיב המהיר|שטיפת רכב|רחיצת רכב
+trav:רב קו|רבקו|hopon|הופאון|הופ און|מוביט|moovit|אגד.|דן.|קווים.|מטרופולין|סופרבוס|אפיקים|נתיב אקספרס|רכבת|מונית|מוניות|gett|גט.|יאנגו|yango|רכב ציבורי|תחבורה ציבורית
+chug:חוג.|חוגי|מתנס|קורס|שיעור
+edu:תלמוד תורה|תת.|ישיבת|ישיבה|ישיבות|סמינר|בית יעקב|חיידר|חינוך|גן ילדים|גני ילדים|גן.|מעון|מעונות|צהרון|בית ספר|ביס.|אולפנ|הסעות|שכר לימוד|שכל.|תשתית לימוד
+vac:מלון.|מלונות|צימר|booking|airbnb|אל על|ישראייר|ארקיע|wizz|נופש|טיסות|תיירות|קייטנ|ספארי|גן חיות|גן החיות|רשות הטבע
+tru:תרומ|צדקה|קופת העיר|ועד הרבנים|יד שרה|עזר מציון|זכרון מנחם|נדרים|קהילות|חסדי|מתנות עניים|עמותת|יד לאחים|לב לאחים|קרן.|מעמדות|גמח
+smok:סיגריות|טבק|סיגר.
+hair:מספרה|מספרת|מספרות|ברבר|קוסמטיק|פאות|פאה.|תספורת|איפור
+clo:הלבש|אופנ|ביגוד|בגדי|בגדים|נעלי|נעל.|חליפות|כובעי|כובעים|חולצות|פוקס|fox|קסטרו|castro|גולף|h&m|zara|זארה|דלתא|הודיס|hoodies|רנואר|אורבניקה|terminal x|טרמינל|next|shein|שיין|לבוש|דפקטו|גרביים|טקסטיל לבוש
+shop:איקאה|ikea|הום סנטר|home center|אייס.|ace.|אלמ.|באג.|bug.|ksp|מקס סטוק|max stock|זול סטוק|סטוק|הכל בשקל|הכל בדולר|דולר|aliexpress|עליאקספרס|אליאקספרס|amazon|אמזון|temu|טמו.|ebay|כיתן|ורדינון|נעמן|כלי בית|לבית|רהיט|ריהוט|ספרי |ספרים|אוצר הספרים|סטימצקי|אור החיים|פלדהיים|צעצוע|משחקי|כפר השעשועים|idigital|אופיס דיפו|office depot|קרביץ|גרפוס|מחשב|מכשירי כתיבה|כתיבה|אלקטר
+main:אינסטל|שרברב|חשמלאי|שיפוצ|טמבור|חומרי בניין|חומרי בנין|צבעי|מזגנ|תיקונ|מנעול
+help:בייביסיטר|ניקיון|נקיון|עוזרת|מטפלת
+gift:מתנה|מתנות|פרחי|פרחים|תכשיט
+misc?:כספומט|משיכת מזומן|משיכת מזומנים|משיכה מ|משיכת|בנקט|atm`);
+const INC=L(`ky:קצבת ילדים|קצבאות ילדים|ילדים
+kn:נכות
+kh:הבטחת הכנסה
+ks:השלמת הכנסה
+kr:סיוע בשכר|משרד השיכון|משרד הבינוי|סיוע בדיור
+om:מס הכנסה|רשות המסים|רשות המיסים|מענק עבודה|מענק
+ok:קמחא
+ky?:ביטוח לאומי|בטוח לאומי|המוסד לביטוח|בטל.
+nh?:שכר דירה|שכירות|דמי שכירות
+k1?:כולל.|כולל |מלגה|מלגת|אברכ|היכלי תורה|משרד הדתות
+bw1?:משכורת|שכר.|משכר`);
+const BR=[[/מזון|סופרמרקט|צריכה|מסעד|מאפ/,'food'],[/דלק|תחבורה|רכב/,'car'],[/רפוא|פארמ|מרקחת|בריאות/,'hlth'],[/אופנה|ביגוד|הלבשה|הנעלה/,'clo'],[/ביטוח/,'ins'],[/תקשורת|מחשוב/,'cell'],[/חינוך|לימוד/,'edu'],[/עירי|ממשל/,'arn'],[/קוסמטיקה|טיפוח/,'hair'],[/תייר|טיסות|נופש|מלונ/,'vac'],[/ריהוט|עיצוב|חשמל|ציוד|ספרים|לבית|צעצוע/,'shop'],[/מוסדות|תרומות/,'tru'],[/מתנות/,'gift'],[/פנאי|בידור/,'misc']];
+const hit=(T,[k,end])=>end?(' '+T+' ').includes(' '+k+' '):k.length>=5?T.includes(k):(' '+T).includes(' '+k);
+const find=(T,R)=>R.find(([,w])=>w.some(x=>x[0]&&hit(T,x)))?.[0];
+// returns [category, needs a look, reason]
+function guess(r,rules,ok){const T=norm(r.desc+' '+r.ex),m=rules.get(r.k+'|'+r.b);if(m&&(m=='-'||ok(m)))return[m,false,'לפי בחירה קודמת שלך'];
+ const back=c=>{if(!c)return null;const q=c.endsWith('?');c=c.replace('?','');return ok(c)?[c,q]:null};
+ if(!r.card&&r.k=='e'&&find(T,CARD))return['-',false,'חיוב כרטיס אשראי. ההוצאות עצמן מופיעות בקובץ של הכרטיס'];
+ let g=back(find(T,r.k=='i'?INC:EXP));if(g){if(r.card&&g[0]=='kup')g[0]=ok('hlth')?'hlth':'kup';return[g[0],g[1],g[1]?'ניחוש, כדאי לבדוק':'']}
+ if(r.k=='e'&&r.cat){const c=BR.find(b=>b[0].test(r.cat))?.[1];if(c&&ok(c))return[c,true,`לפי הסיווג בקובץ: ${r.cat}`]}
+ return['',true,'']}
+const hash=s=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);return(4294967296*(2097151&b)+(a>>>0)).toString(36)};
+return{read,rows,guess,key,hash,norm}})();
+
+let R=null; // the import being reviewed
+const rules=()=>new Map((S.set.rules?.list||[]).map(x=>[x.k,x.c]));
+async function learn(pairs){if(!pairs.length||!S.ready.set)return;const m=rules();for(const[k,c]of pairs){m.delete(k);m.set(k,c)}await put('settings','rules',{list:[...m].slice(-2000).map(([k,c])=>({k,c}))})}
+const okCat=k=>c=>cats().some(x=>x.id==c&&!x.hide&&(x.k==k||k=='i'));
+async function openFiles(files){files=[...files];if(!files.length)return;if(!S.ready.set||!S.ready.cats)return toast('הנתונים עדיין נטענים, נסה שוב בעוד רגע');
+ toast('קורא את הקובץ…');const all=[],bad=[];let skip=0;
+ for(const x of files){try{const q=IM.rows(await IM.read(x));if(!q.out.length)bad.push([x.name,q.found?'לא נמצאו בו תנועות עם סכום חיוב':'לא זוהו בו עמודות תאריך, תיאור וסכום']);skip+=q.skip;const n={};for(const r of q.out){const h=[r.k,r.d,r.a,IM.norm(r.desc+' '+r.ex),r.inst].join('|');n[h]=(n[h]||0)+1;all.push({...r,src:x.name,id:'b'+IM.hash(h+'|'+n[h])})}}
+  catch(e){bad.push([x.name,e?.pdf?'זהו קובץ PDF. יש להוריד מהבנק קובץ אקסל':e?.pw?'הקובץ נעול בסיסמה. יש לשמור אותו בלי סיסמה':e?.big?'הקובץ גדול מדי':'לא ניתן לקרוא את הקובץ. כדאי להוריד אותו שוב כאקסל או CSV'])}}
+ let old=[];try{for(const m of new Set(all.flatMap(r=>[-5,0,5].map(n=>iso(new Date(day(r.d).getTime()+n*864e5)).slice(0,7)))))old.push(...Object.entries(await store.get(`tx/${m}/items`)).map(([id,t])=>({id,...t})))}catch{return toast('לא ניתן לבדוק מה כבר רשום. נסה שוב')}
+ const ids=new Set([...old.map(t=>t.id),...Object.keys(S.tx).flatMap(k=>Object.keys(S.tx[k]))]),man=old.filter(t=>!t.b),seen=new Set;
+ for(const r of all){r.b=IM.key(r.desc+(r.card?'':' '+r.ex));if(ids.has(r.id))r.st='כבר יובא';else if(seen.has(r.id))r.st='מופיע פעמיים בקבצים';else{const i=man.findIndex(t=>t.k==r.k&&Math.abs(t.a-r.a)<.005&&Math.abs(day(t.d)-day(r.d))<4.5*864e5);if(i>=0){man.splice(i,1);r.st='ייתכן שכבר נרשם ידנית'}}seen.add(r.id);r.on=!r.st}
+ R={all,bad,skip,show:'all',flip:false};group();S.tab='imp';draw();scrollTo(0,0);$('toast').hidden=true}
+function group(){const ru=rules(),G=new Map;for(const r of R.all){const k=r.k+'|'+r.b;let g=G.get(k);if(!g){const[c,u,why]=IM.guess(r,ru,okCat(r.k));G.set(k,g={k,kind:r.k,name:r.desc+(r.card||!r.ex?'':' · '+r.ex),c,u,why,rows:[]})}g.rows.push(r)}
+ const o=g=>g.rows.every(r=>!r.on)?4:g.c==''?0:g.c=='-'?3:g.u?1:2;R.g=[...G.values()].map(g=>({...g,o:o(g)})).sort((a,b)=>a.o-b.o||b.rows.reduce((s,r)=>s+r.a,0)-a.rows.reduce((s,r)=>s+r.a,0))}
+const picked=()=>R.g.filter(g=>g.c&&g.c!='-').flatMap(g=>g.rows.filter(r=>r.on).map(r=>({g,r})));
+function drawImp(){const box=$('v-imp');
+ if(R?.done){box.innerHTML=`<div class="cd"><h2>${R.done==1?'יובאה תנועה אחת':`יובאו ${R.done} תנועות`}</h2><p>הן כבר נכללות במאזן ובגרפים. אפשר לשנות סעיף בכל רישום, והתוכנה תזכור זאת לייבוא הבא.</p><div class="row" style="margin-top:14px"><button class="p" id="impgo">לרישומי החודש</button><button id="impnew">ייבוא קובץ נוסף</button><button class="t" id="impundo">ביטול הייבוא</button></div></div>`;return}
+ const up=`<label class="drop" id="drop"><b>בחירת קובץ מהבנק או מחברת האשראי</b><span>אקסל (xlsx, xls) או CSV. אפשר לבחור כמה קבצים יחד, או לגרור לכאן.</span><input type="file" id="impf" multiple accept=".xlsx,.xls,.csv,.txt,.htm,.html,.xml"></label>`;
+ const bad=(R?.bad||[]).map(([n,t])=>`<div class="note"><span><b>${esc(n)}</b>: ${esc(t)}.</span></div>`).join('');
+ if(!R?.all.length){box.innerHTML=`<div class="cd"><h2>ייבוא תנועות</h2>${bad}${up}<ol class="how"><li>באתר הבנק או חברת האשראי נכנסים לפירוט התנועות ומורידים אותו לאקסל.</li><li>בוחרים כאן את הקובץ. התוכנה משייכת כל תנועה לסעיף.</li><li>עוברים על מה שלא זוהה ומאשרים. מה שתתקן ייזכר לפעם הבאה.</li></ol><p class="sm">הקובץ נקרא במכשיר זה בלבד. נשמרות רק התנועות שתאשר.</p></div>`;return}
+ const p=picked(),un=R.g.filter(g=>g.c==''&&g.rows.some(r=>r.on)),chk=R.g.filter(g=>g.c&&g.c!='-'&&g.u&&g.rows.some(r=>r.on)),sk=R.all.length-p.length-un.reduce((s,g)=>s+g.rows.filter(r=>r.on).length,0),ds=R.all.map(r=>r.d).sort(),dd=d=>d.split('-').reverse().map(Number).join('.');
+ const sum=k=>p.filter(x=>x.r.k==k).reduce((s,x)=>s+x.r.a,0);
+ const opts=(k,G,c)=>Object.keys(G).map(g=>{const o=cats().filter(x=>x.k==k&&x.g==g&&!x.hide);return o.length?`<optgroup label="${G[g]}">${o.map(x=>`<option value="${esc(x.id)}"${x.id==c?' selected':''}>${esc(x.n)}</option>`).join('')}</optgroup>`:''}).join('');
+ const V=R.g.filter(g=>R.show=='all'||(R.show=='chk'?(g.c==''||g.u)&&g.c!='-'&&g.rows.some(r=>r.on):g.c=='-'||g.rows.some(r=>!r.on)));
+ box.innerHTML=`<div class="cd"><div class="hero"><div><h2 style="margin:0">בדיקה לפני ייבוא</h2><div class="sm"><bdi>${dd(ds[0])}</bdi> עד <bdi>${dd(ds.at(-1))}</bdi>, ${R.all.length} תנועות בקובץ</div></div><div class="row"><button class="p" id="impok" ${p.length?'':'disabled'}>ייבוא ${p.length} תנועות</button><button id="impcancel">ביטול</button></div></div>${bad}
+ <div class="lg" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:6px 28px"><div><span>הוצאות לייבוא</span><b>${f(sum('e'))}</b></div><div><span>הכנסות לייבוא</span><b>${f(sum('i'))}</b></div><div><span>לא זוהו</span><b class="${un.length?'neg':''}">${un.length}</b></div><div><span>לא ייובאו</span><b>${sk}</b></div></div>
+ ${R.skip?`<p class="sm" style="margin-top:8px">${R.skip==1?'תנועה אחת בלי סכום חיוב סופי בשקלים לא נכללה':R.skip+' תנועות בלי סכום חיוב סופי בשקלים לא נכללו'}.</p>`:''}
+ <div class="row" style="margin-top:16px"><select id="impshow" aria-label="תצוגה" style="width:auto"><option value="all">כל התנועות</option><option value="chk">רק מה שכדאי לבדוק (${un.length+chk.length})</option><option value="skip">רק מה שלא ייובא</option></select>${un.some(g=>g.kind=='e')&&okCat('e')('misc')?'<button id="imprest">הוצאות שלא זוהו אל "הוצאות שונות"</button>':''}${R.all.some(r=>!r.card)?'<button class="t" id="impflip">הכנסות והוצאות התהפכו?</button>':''}</div></div>
+ <div class="cd" style="margin-top:18px">${V.map(g=>{const i=R.g.indexOf(g),on=g.rows.filter(r=>r.on),s=(on.length?on:g.rows).reduce((s,r)=>s+r.a,0),cg=g.c&&g.c!='-'?catOf(g.c).g:'';
+  return `<div class="ig${g.c=='-'||!on.length?' off':''}" ${cg?`data-g="${esc(cg)}"`:''}><div><b>${esc(g.name)}</b><small>${[g.kind=='i'?'הכנסה':'',g.rows.length>1?g.rows.length+' תנועות':dd(g.rows[0].d),g.rows.length==1?g.rows[0].inst:'',g.rows.length==1?g.rows[0].st:on.length<g.rows.length?`${g.rows.length-on.length} לא ייובאו`:'',g.why].filter(Boolean).map(esc).join(' · ')}</small></div><b class="n"><bdi dir="ltr">${g.kind=='i'?'+':''}${f2(s)}</bdi></b><select id="ic${i}" data-ic="${i}" aria-label="סעיף עבור ${esc(g.name)}" class="${g.c==''?'miss':g.u?'chk2':''}"><option value="">לא זוהה, יש לבחור</option><option value="-"${g.c=='-'?' selected':''}>לא לייבא</option>${g.kind=='e'?opts('e',EG,g.c):opts('i',IG,g.c)+opts('e',Object.fromEntries(Object.entries(EG).map(([a,b])=>[a,'החזר: '+b])),g.c)}</select>
+  ${g.rows.length>1||g.rows[0].st?`<details data-i="${i}"${g.open?' open':''}><summary>פירוט</summary>${g.rows.map((r,j)=>`<label class="chk"><input type="checkbox" id="ir${i}-${j}" data-ir="${i}-${j}"${r.on?' checked':''}><span>${dd(r.d)} · ${f2(r.a)}${r.inst?' · '+esc(r.inst):''}${r.st?` · <span class="neg">${esc(r.st)}</span>`:''}</span></label>`).join('')}</details>`:''}</div>`}).join('')||'<p class="sm">אין תנועות בתצוגה זו.</p>'}</div>`;
+ $('impshow').value=R.show}
+async function runImp(){const p=picked();if(!p.length)return;const im=uid(),jobs=p.map(({g,r})=>{const c=catOf(g.c),back=r.k=='i'&&c.k=='e';return[`tx/${r.d.slice(0,7)}/items`,r.id,{k:back?'e':r.k,c:g.c,a:back?-r.a:r.a,d:r.d,t:Date.now(),s:[r.desc,r.card?'':r.ex,r.inst].filter(Boolean).join(' · ').slice(0,200),b:r.k+'|'+r.b,im}]});
+ const bt=$('impok');bt.disabled=true;const L=R.g.filter(g=>g.man&&g.c).map(g=>[g.k,g.c]),n=await bulk(jobs,'מייבא');
+ if(n<jobs.length){const ok=new Set(jobs.slice(0,n).map(j=>j[1]));for(const r of R.all)if(ok.has(r.id)){r.on=false;r.st='כבר יובא'}draw();return toast(`יובאו ${n} מתוך ${jobs.length}. אפשר ללחוץ שוב כדי להשלים`)}
+ await learn(L);R={done:n,jobs,all:[]};draw();scrollTo(0,0)}
+async function bulk(jobs,msg){if(local){for(const[c,id,v]of jobs)if(v)(local[c]??={})[id]=v;else delete local[c]?.[id];try{await keep();return jobs.length}catch{toast('הנתונים לא נשמרו במכשיר');return 0}}
+ let n=0;for(let i=0;i<jobs.length;i+=4){const r=await Promise.all(jobs.slice(i,i+4).map(j=>put(...j)));const k=r.indexOf(false);if(k>=0){for(const j of jobs.slice(i+k+1,i+4))await put(j[0],j[1],null);return n+k}n+=r.length;toast(`${msg}: ${n} מתוך ${jobs.length}`)}return n}
+$('v-imp').addEventListener('change',e=>{const x=e.target,D=x.dataset;
+ if(x.id=='impf')return openFiles(x.files);if(x.id=='impshow'){R.show=x.value;return draw()}
+ if(D.ic){const g=R.g[D.ic];g.c=x.value;g.u=!x.value;g.man=true;g.why=x.value?'נבחר ידנית':'';draw();$('ic'+D.ic)?.focus()}
+ if(D.ir){const[i,j]=D.ir.split('-');R.g[i].rows[j].on=x.checked;draw();$('ir'+D.ir)?.focus()}});
+$('v-imp').addEventListener('toggle',e=>{const g=R?.g?.[e.target.dataset.i];if(g)g.open=e.target.open},true);
+$('v-imp').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.id=='impok')runImp();if(b.id=='impcancel'||b.id=='impnew'){R=null;draw()}
+ if(b.id=='impgo'){const d=R.jobs.map(j=>j[2].d).sort().at(-1);R=null;S.tab='month';$('fc').value='';$('q').value='';go(+d.slice(0,4),+d.slice(5,7));scrollTo(0,0)}
+ if(b.id=='impundo'){b.disabled=true;const J=R.jobs,n=await bulk(J.map(j=>[j[0],j[1],null]),'מבטל');if(n==J.length){R=null;draw();toast('הייבוא בוטל')}else b.disabled=false}
+ if(b.id=='imprest'){for(const g of R.g)if(g.kind=='e'&&g.c==''){g.c='misc';g.u=false;g.why='הועבר יחד עם שאר הלא מזוהים'}draw()}
+ if(b.id=='impflip'){for(const r of R.all)if(!r.card)r.k=r.k=='e'?'i':'e';group();draw()}});
+for(const t of['dragover','drop'])$('v-imp').addEventListener(t,e=>{e.preventDefault();if(t=='drop')openFiles(e.dataTransfer.files)});
 let dl=null;
 async function save(name,data){if(local){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=name;a.click();return}
  if(!dl)return toast('שמירת קבצים אינה זמינה בתצוגה זו');try{await dl.save({filename:name,data})}catch(e){if(e?.code!='declined')toast('הקובץ לא נשמר')}}
