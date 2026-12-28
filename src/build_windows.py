@@ -11,14 +11,19 @@ r("function keep(){try{localStorage.setItem('budget-app',JSON.stringify(local))}
 """const tok=new URLSearchParams(location.search).get('t');
 const bc='BroadcastChannel' in window?new BroadcastChannel('budget'):null;if(bc)bc.onmessage=e=>{if(local){local=e.data;listen()}};
 let chain=Promise.resolve();
-function keep(){const t=JSON.stringify(local);
+function persist(){const t=JSON.stringify(local);
  chain=chain.catch(()=>{}).then(async()=>{if(tok){const r=await fetch('/data',{method:'POST',headers:{'X-Token':tok},body:t}).catch(()=>null);if(!r?.ok)throw{code:'file'}}else try{localStorage.setItem('budget-app',t)}catch{throw{code:'file'}}bc?.postMessage(JSON.parse(t))});
- listen();return chain}""")
+ return chain}
+function keep(){const p=persist();listen();gh.later();return p}""")
 r("(local[c]??={})[id]=v;keep();return}","(local[c]??={})[id]=v;return keep()}")
 r("delete local[c]?.[id];keep();return}","delete local[c]?.[id];return keep()}")
 r("toast(e?.code=='invalid_argument'?","toast(e?.code=='file'?'הנתונים לא נשמרו במחשב. יש לסגור ולהפעיל מחדש את התוכנה':e?.code=='invalid_argument'?")
 r("try{local=JSON.parse(localStorage.getItem('budget-app'))||{}}catch{local={}}return listen()","""if(tok){try{const x=await fetch('/data',{headers:{'X-Token':tok}});if(!x.ok)throw 0;local=await x.json()}catch{return note('קובץ הנתונים לא נטען. יש לסגור את החלון ולהפעיל את התוכנה מחדש. אם זה חוזר, יש קובצי גיבוי בתיקייה data.')}setInterval(()=>fetch('/ping').catch(()=>{}),30000)}
-  else{try{const x=localStorage.getItem('budget-app');local=x?JSON.parse(x):{}}catch{return note('הדפדפן אינו מאפשר גישה לנתונים השמורים.')}}return listen()""")
+  else{try{const x=localStorage.getItem('budget-app');local=x?JSON.parse(x):{}}catch{return note('הדפדפן אינו מאפשר גישה לנתונים השמורים.')}}listen();return gh.start()""")
+r('</nav></header>','</nav><button id="syb" class="t" style="color:#fff;font-size:14px;margin-inline-start:auto" hidden></button></header>')
+r(' <section><div class="sh"><h2>גיבוי וייצוא',''' <section id="ghs" hidden><div class="sh"><h2>סנכרון בין המחשבים שלי</h2></div><div id="gh"></div></section>
+ <section><div class="sh"><h2>גיבוי וייצוא''')
+r("defDate();draw();\n(async",open('src/sync.js',encoding='utf8').read()+"defDate();draw();\n(async")
 open('windows/Budget/app/budget.html','w',encoding='utf8').write('<!doctype html><html lang="he"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>\n'+s+'\n</body></html>')
 cmd='''@echo off
 if not exist "%~dp0app\\server.ps1" goto missing

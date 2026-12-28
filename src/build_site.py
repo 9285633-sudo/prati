@@ -4,7 +4,7 @@ def r(a,b):
     global s
     assert s.count(a)==1,(s.count(a),a); s=s.replace(a,b)
 r('</head>','<meta name="description" content="כלי חינמי לניהול תקציב הבית: תכנון הקצבות, רישום הכנסות והוצאות ומאזן חודשי ושנתי. הנתונים נשמרים במכשיר בלבד."><meta name="theme-color" content="#0b4a57"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"></head>')
-r('</main>','</main><footer class="sm" style="border-top:1px solid var(--line);margin-top:40px;padding-top:14px">הנתונים נשמרים בדפדפן שבמכשיר זה בלבד ואינם נשלחים לשום שרת. כדאי לשמור גיבוי מדי פעם מתוך ההגדרות.</footer>')
+r('</main>','</main><footer class="sm" style="border-top:1px solid var(--line);margin-top:40px;padding-top:14px">הנתונים נשמרים בדפדפן שבמכשיר זה ואינם נשלחים לשום שרת, אלא אם הפעלת בעצמך סנכרון למאגר פרטי שלך. כדאי לשמור גיבוי מדי פעם מתוך ההגדרות.</footer>')
 r('</body>','''<script>
 if(location.protocol=='https:'||location.hostname=='localhost'){if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});document.addEventListener('submit',()=>navigator.storage?.persist?.().catch(()=>{}),{once:true})}
 </script>
