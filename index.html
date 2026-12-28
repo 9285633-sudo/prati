@@ -353,7 +353,7 @@ $('f').onsubmit=async e=>{e.preventDefault();const av=$('amt').value.trim(),a=nu
  const to=d.slice(0,7);$('save').disabled=true;const ok=await put(`tx/${to}/items`,id,v);if(ok&&o&&o.d.slice(0,7)!=to)await put(`tx/${o.d.slice(0,7)}/items`,id,null);$('save').disabled=false;if(!ok)return;
  toast(to!=ym()?`נשמר בחודש ${M[+to.slice(5)-1]} ${to.slice(0,4)}`:'נשמר');if(o){if(o.b&&o.c!=c&&o.b[0]==S.kind)learn([[o.b,c]]);endEdit()}else{if($('fc').value&&$('fc').value!=c)$('fc').value='';$('q').value='';$('amt').value='';$('sub').value='';$('fix').checked=false;draw();$('amt').focus()}};
 
-async function many(jobs,msg){let n=0;for(const j of jobs){if(!await put(...j))return;n++;if(jobs.length>8)toast(`${n} מתוך ${jobs.length}`)}toast(msg)}
+async function many(jobs,msg){if(local){if(await bulk(jobs)==jobs.length)toast(msg);return}let n=0;for(const j of jobs){if(!await put(...j))return;n++;if(jobs.length>8)toast(`${n} מתוך ${jobs.length}`)}toast(msg)}
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
  if(D.imp){S.tab='imp';if(R?.done)R=null;draw();scrollTo(0,0)}
  if(b.id=='rulx'){const o=S.set.rules;if(o&&await put('settings','rules',null))toast('השיוכים נמחקו','ביטול',()=>put('settings','rules',o))}

@@ -5,3 +5,4 @@ cd "$(dirname "$0")"
 mkdir -p windows/Budget/app
 python3 src/build_windows.py
 python3 src/build_site.py
+python3 src/build_cloud.py

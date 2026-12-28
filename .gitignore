@@ -1,1 +1,4 @@
 windows/Budget/data/
+node_modules/
+.wrangler/
+.dev.vars
