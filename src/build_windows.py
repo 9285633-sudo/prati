@@ -138,6 +138,22 @@ try {
       if ($path -eq '/' -and $ctx.Request.QueryString['t'] -ceq $token) { Send $ctx.Response 200 'text/html; charset=utf-8' $html }
       elseif ($path -eq '/vendor/pdf.min.js' -or $path -eq '/vendor/pdf.worker.min.js') { Send $ctx.Response 200 'text/javascript; charset=utf-8' ([IO.File]::ReadAllBytes((Join-Path (Join-Path $PSScriptRoot 'vendor') ([IO.Path]::GetFileName($path))))) }
       elseif ($path -eq '/ping') { Send $ctx.Response 204 'text/plain' ([byte[]]@()) }
+      elseif ($path -eq '/file' -and $ctx.Request.Headers['X-Token'] -ceq $token -and $ctx.Request.QueryString['id'] -cmatch '^[A-Za-z0-9_-]{8,60}\.(jpg|png|webp|pdf)$') {
+        $folder = Join-Path $dir 'files'
+        $one = Join-Path $folder $ctx.Request.QueryString['id']
+        if ($ctx.Request.HttpMethod -eq 'POST') {
+          if ($ctx.Request.ContentLength64 -lt 1 -or $ctx.Request.ContentLength64 -gt 12000000) { throw 'Bad size' }
+          [void][IO.Directory]::CreateDirectory($folder)
+          $mem = New-Object IO.MemoryStream
+          $ctx.Request.InputStream.CopyTo($mem)
+          if ($mem.Length -ne $ctx.Request.ContentLength64) { throw 'Incomplete file' }
+          [IO.File]::WriteAllBytes($one, $mem.ToArray()); $mem.Dispose()
+          Send $ctx.Response 200 'text/plain' ([byte[]]@())
+        }
+        elseif (-not (Test-Path -LiteralPath $one)) { Send $ctx.Response 404 'text/plain' ([byte[]]@()) }
+        elseif ($ctx.Request.HttpMethod -eq 'DELETE') { [IO.File]::Delete($one); Send $ctx.Response 200 'text/plain' ([byte[]]@()) }
+        else { Send $ctx.Response 200 'application/octet-stream' ([IO.File]::ReadAllBytes($one)) }
+      }
       elseif ($path -eq '/data' -and $ctx.Request.Headers['X-Token'] -ceq $token) {
         if ($ctx.Request.HttpMethod -eq 'POST') {
           $reader = New-Object IO.StreamReader($ctx.Request.InputStream, $utf8)
@@ -172,6 +188,7 @@ open('windows/Budget/קרא אותי.txt','w',encoding='utf-8-sig',newline='\r\n
 
 הנתונים
 הנתונים נשמרים במחשב בלבד, בתיקייה data, בקובץ budget-data.json.
+קבצים שצורפו לרישומים נשמרים בתיקייה data בתת-תיקייה files.
 בכל יום שמשתמשים בתוכנה נשמר שם גם גיבוי מתחילת היום (30 האחרונים).
 להעברה למחשב אחר: לסגור את התוכנה ולהעתיק את כל התיקייה Budget.
 
