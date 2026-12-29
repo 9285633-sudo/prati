@@ -136,6 +136,7 @@ try {
     try {
       $path = $ctx.Request.Url.AbsolutePath
       if ($path -eq '/' -and $ctx.Request.QueryString['t'] -ceq $token) { Send $ctx.Response 200 'text/html; charset=utf-8' $html }
+      elseif ($path -eq '/vendor/pdf.min.js' -or $path -eq '/vendor/pdf.worker.min.js') { Send $ctx.Response 200 'text/javascript; charset=utf-8' ([IO.File]::ReadAllBytes((Join-Path (Join-Path $PSScriptRoot 'vendor') ([IO.Path]::GetFileName($path))))) }
       elseif ($path -eq '/ping') { Send $ctx.Response 204 'text/plain' ([byte[]]@()) }
       elseif ($path -eq '/data' -and $ctx.Request.Headers['X-Token'] -ceq $token) {
         if ($ctx.Request.HttpMethod -eq 'POST') {
@@ -178,3 +179,5 @@ open('windows/Budget/קרא אותי.txt','w',encoding='utf-8-sig',newline='\r\n
 אפשר לפתוח את app/budget.html בדפדפן. במצב זה הנתונים נשמרים בדפדפן עצמו
 ולא בקובץ, ולכן כדאי לשמור גיבוי מדי פעם מתוך ההגדרות.
 ''')
+import shutil
+shutil.copytree('vendor','windows/Budget/app/vendor',dirs_exist_ok=True)
