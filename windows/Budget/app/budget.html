@@ -111,6 +111,7 @@ button.fc{color:var(--ink);border:0;border-top:5px solid var(--c);text-align:sta
 .dc{grid-template-columns:92px minmax(0,1fr) auto auto!important}.da button{min-height:38px;padding:4px 12px;font-size:14px}
 @media(max-width:700px){.dc{grid-template-columns:80px minmax(0,1fr) auto!important}.da{grid-column:1/-1}}
 .cg{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-block:12px}
+.pn{border-bottom:1px dashed var(--mute)!important}.ro .pn{pointer-events:none;border:0!important}
 </style>
 <div class="top">
 <header><h1>ניהול תקציב הבית</h1><nav id="nav">
@@ -150,7 +151,7 @@ button.fc{color:var(--ink);border:0;border-top:5px solid var(--c);text-align:sta
 <div id="v-year" hidden><div class="kpi" id="yk"></div>
  <section><div class="sh"><h2>הכנסות והוצאות לפי חודש</h2><div class="key"><span><i class="in"></i>הכנסות</span><span><i class="ex"></i>הוצאות</span><span><i class="ex o"></i>הוצאות מעל ההכנסות</span></div></div><div class="chart" id="chart"></div></section>
  <section><h2>מאזן חודשי</h2><div id="ym"></div></section><section><div class="sh"><h2>סעיפים לפי חודשים</h2></div><div id="mxt"></div></section><section><div class="sh"><h2>הוצאות לפי בני המשפחה</h2></div><div id="fmt"></div></section><section><h2>סעיפים לכל השנה</h2><div id="yb"></div></section></div>
-<div id="v-plan" hidden><div class="kpi" id="pk"></div><div id="copyn" class="note w" hidden></div><div id="pl"></div></div>
+<div id="v-plan" hidden><div class="kpi" id="pk"></div><div id="copyn" class="note w" hidden></div><p class="sm w">אפשר לשנות כל שם בלחיצה עליו.</p><div id="pl"></div></div>
 <div id="v-set" hidden>
  <section><div class="sh"><h2>בני המשפחה</h2><button class="w" id="addKid">הוספת ילד</button></div><p style="color:var(--mute)">כל הוצאה אפשר לשייך לבן משפחה. שמות הילדים משמשים גם לתכנון החינוך.</p><div id="kids"></div></section>
  <section><div class="sh"><h2>יתרת פתיחה</h2><button class="w" data-open="1">עדכון</button></div><p style="color:var(--mute)">הסכום שהיה בידך בתחילת השנה. המאזן הנוכחי בדף הבית מתחיל ממנו.</p><p><b id="opv"></b></p></section>
@@ -330,8 +331,8 @@ function drawPlan(){
  const can=S.ready.plan&&S.ready.pp&&!cats().some(c=>yearly(c))&&cats().some(c=>yearly(c,S.prevPlan));$('copyn').hidden=!can;
  if(can)$('copyn').innerHTML=`<span>אין עדיין תכנון לשנת ${S.y}.</span><button class="p" id="copyp">העתקת התכנון של ${S.y-1}</button>`;
  const s=JSON.stringify(L.map(c=>[c.id,c.n,c.g]))+S.y;
- if(s!=psig){psig=s;let h='';for(const[kind,G]of[['e',EG],['i',IG]])for(const g in G){const R=L.filter(c=>c.k==kind&&c.g==g);if(!R.length)continue;
-  h+=`<div class="ph" data-g="${g}"><span>${kind=='i'?'הכנסות: ':''}${G[g]}</span><span data-gt="${g}"></span></div><div class="pl h"><span>סעיף</span><span>לחודש</span><span>לשנה</span><span></span></div>`+R.map(c=>`<div class="pl"><div>${esc(c.n)}<small>${esc(c.h)}</small></div><input id="pm-${esc(c.id)}" data-pc="${esc(c.id)}" data-per="m" inputmode="decimal" placeholder="לחודש" aria-label="${esc(c.n)} לחודש"><input id="py-${esc(c.id)}" data-pc="${esc(c.id)}" data-per="y" inputmode="decimal" placeholder="לשנה" aria-label="${esc(c.n)} לשנה"><button class="w" data-det="${esc(c.id)}">פירוט</button></div>`).join('')}$('pl').innerHTML=h}
+ if(s!=psig){psig=s;let h='';for(const[kind,G]of[['e',EG],['i',IG]])for(const g in G){const R=L.filter(c=>c.k==kind&&c.g==g);
+  h+=`<div class="ph" data-g="${g}"><span>${kind=='i'?'הכנסות: ':''}${G[g]}</span><span data-gt="${g}"></span></div><div class="pl h"><span>סעיף</span><span>לחודש</span><span>לשנה</span><span></span></div>`+R.map(c=>`<div class="pl"><div><button class="link pn" data-pren="${esc(c.id)}" title="שינוי השם">${esc(c.n)}</button><small>${esc(c.h)}</small></div><input id="pm-${esc(c.id)}" data-pc="${esc(c.id)}" data-per="m" inputmode="decimal" placeholder="לחודש" aria-label="${esc(c.n)} לחודש"><input id="py-${esc(c.id)}" data-pc="${esc(c.id)}" data-per="y" inputmode="decimal" placeholder="לשנה" aria-label="${esc(c.n)} לשנה"><button class="w" data-det="${esc(c.id)}">פירוט</button></div>`).join('')+`<button class="t w" data-padd="${kind}:${g}">${kind=='i'?'הוספת הכנסה בשם חדש':'הוספת סעיף'}</button>`}$('pl').innerHTML=h}
  const ro=document.body.classList.contains('ro');
  for(const x of $('pl').querySelectorAll('input')){const c=catOf(x.dataset.pc),y=yearly(c);x.disabled=ro||!S.ready.plan||itemsSum(S.plan[c.id])>0;x.title=itemsSum(S.plan[c.id])?'מחושב מתוך הפירוט':'';if(x!==document.activeElement){const v=x.dataset.per=='y'?y:y/12;x.value=v?r2(v).toLocaleString('en-US'):''}}
  for(const x of $('pl').querySelectorAll('[data-det]'))x.textContent=itemsSum(S.plan[x.dataset.det])?'עריכת פירוט':'פירוט';
@@ -1032,9 +1033,12 @@ function famList(v){const[id,j]=v.split('|'),L=inYear().filter(x=>x.t.k=='e'&&(f
 document.addEventListener('click',e=>{const b=e.target.closest('[data-fam]');if(b)famList(b.dataset.fam)});
 // ---- the person's own names for income ----
 function pickCat(id,v){S.cats[id]=v;fsig='';drawForm();$('cat').value=id;auto='';sug()}
-const sameName=(n,id)=>cats().some(c=>c.k=='i'&&!c.hide&&c.n==n&&c.id!=id);
-$('cat').addEventListener('change',()=>{if($('cat').value!='+')return;$('cat').value='';sug();if(!S.ready.cats)return toast('הנתונים עדיין נטענים');form('הכנסה בשם חדש',`${inp('nn','איך לקרוא להכנסה','','maxlength="80" placeholder="למשל: שיעורים פרטיים"')}<label>קבוצה<select id="ng">${Object.entries(IG).map(([k,n])=>`<option value="${k}"${k=='oth'?' selected':''}>${esc(n)}</option>`).join('')}</select></label><p class="sm">השם יישמר ויופיע ברשימה גם בפעמים הבאות.</p>`,()=>{const n=$('nn').value.trim();if(!n)return'יש לכתוב שם';if(sameName(n))return'כבר יש הכנסה בשם הזה, ואפשר לבחור אותה ברשימה';const id='x'+uid(),v={k:'i',g:$('ng').value,n,per:'m',hide:false};put('cats',id,v).then(ok=>ok&&pickCat(id,v))});$('nn').focus()});
-$('ren').onclick=()=>{const c=catOf($('cat').value);form('שינוי שם ההכנסה',`${inp('nn','איך לקרוא להכנסה',c.n,'maxlength="80"')}<p class="sm">השם ישתנה בכל המסכים, גם ברישומים קודמים. להכנסה נפרדת בוחרים "הכנסה בשם חדש".</p>`,()=>{const n=$('nn').value.trim();if(!n)return'יש לכתוב שם';if(sameName(n,c.id))return'כבר יש הכנסה בשם הזה';const v={k:c.k,g:c.g,n,per:c.per,hide:!!c.hide};put('cats',c.id,v).then(ok=>ok&&pickCat(c.id,v))});$('nn').select()};
+const sameName=(k,n,id)=>cats().some(c=>c.k==k&&!c.hide&&c.n==n&&c.id!=id);
+function newName(k,g,then){if(!S.ready.cats)return toast('הנתונים עדיין נטענים');const inc=k=='i',G=inc?IG:EG;form(inc?'הכנסה בשם חדש':'סעיף הוצאה חדש',`${inp('nn',inc?'איך לקרוא להכנסה':'שם הסעיף','',`maxlength="80" placeholder="${inc?'למשל: שיעורים פרטיים':'למשל: שיעורי נהיגה'}"`)}<label>קבוצה<select id="ng">${Object.entries(G).map(([x,n])=>`<option value="${x}"${x==g?' selected':''}>${esc(n)}</option>`).join('')}</select></label><p class="sm">השם יישמר ויופיע גם ברישום, בתכנון ובמאזן.</p>`,()=>{const n=$('nn').value.trim();if(!n)return'יש לכתוב שם';if(sameName(k,n))return'השם הזה כבר קיים, ואפשר לבחור אותו ברשימה';const id='x'+uid(),q=$('ng').value,v={k,g:q,n,per:q=='yr'?'y':'m',hide:false};put('cats',id,v).then(ok=>ok&&then(id,v))});$('nn').focus()}
+function renName(id,then){if(!S.ready.cats)return toast('הנתונים עדיין נטענים');const c=catOf(id),inc=c.k=='i';form(inc?'שינוי שם ההכנסה':'שינוי שם הסעיף',`${inp('nn',inc?'איך לקרוא להכנסה':'שם הסעיף',c.n,'maxlength="80"')}<p class="sm">השם ישתנה בכל המסכים, גם ברישומים קודמים. ${inc?'להכנסה נפרדת':'לסעיף נפרד'} מוסיפים שם חדש.</p>`,()=>{const n=$('nn').value.trim();if(!n)return'יש לכתוב שם';if(sameName(c.k,n,id))return'השם הזה כבר קיים';const v={k:c.k,g:c.g,n,per:c.per,hide:!!c.hide};put('cats',id,v).then(ok=>ok&&then?.(id,v))});$('nn').select()}
+$('cat').addEventListener('change',()=>{if($('cat').value!='+')return;$('cat').value='';sug();newName('i','oth',pickCat)});
+$('ren').onclick=()=>renName($('cat').value,pickCat);
+$('pl').addEventListener('click',e=>{const D=e.target.closest('button')?.dataset;if(D?.pren)renName(D.pren);if(D?.padd){const[k,g]=D.padd.split(':');newName(k,g,(id,v)=>{S.cats[id]=v;draw();const x=$('pm-'+id);x?.scrollIntoView({block:'center'});x?.focus()})}});
 const isM=()=>S.tab=='acc'||S.tab=='home'||S.tab=='month'||(S.tab=='maaser'&&!mzY);
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
  if(b.id=='srch')search();if(b.id=='splitb')split();if(D.goto)openTx(D.goto);
